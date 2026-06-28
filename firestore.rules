@@ -1,0 +1,96 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    
+    // Global Safety Net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Common Helpers
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    // Entity Validations
+    function isValidTask(data) {
+      return data.userId == request.auth.uid
+        && data.title is string && data.title.size() <= 500
+        && (data.status == null || data.status is string);
+    }
+
+    function isValidProject(data) {
+      return data.userId == request.auth.uid
+        && data.name is string && data.name.size() <= 500;
+    }
+
+    function isValidGoal(data) {
+      return data.userId == request.auth.uid
+        && data.title is string && data.title.size() <= 500;
+    }
+
+    // Rules for tasks
+    match /tasks/{taskId} {
+      allow read: if isSignedIn() && resource.data.userId == request.auth.uid;
+      allow create: if isSignedIn() && isValidId(taskId) && isValidTask(request.resource.data);
+      allow update: if isSignedIn() && isValidId(taskId) && resource.data.userId == request.auth.uid && isValidTask(request.resource.data);
+      allow delete: if isSignedIn() && isValidId(taskId) && resource.data.userId == request.auth.uid;
+    }
+
+    // Rules for projects
+    match /projects/{projectId} {
+      allow read: if isSignedIn() && resource.data.userId == request.auth.uid;
+      allow create: if isSignedIn() && isValidId(projectId) && isValidProject(request.resource.data);
+      allow update: if isSignedIn() && isValidId(projectId) && resource.data.userId == request.auth.uid && isValidProject(request.resource.data);
+      allow delete: if isSignedIn() && isValidId(projectId) && resource.data.userId == request.auth.uid;
+    }
+
+    // Rules for goals
+    match /goals/{goalId} {
+      allow read: if isSignedIn() && resource.data.userId == request.auth.uid;
+      allow create: if isSignedIn() && isValidId(goalId) && isValidGoal(request.resource.data);
+      allow update: if isSignedIn() && isValidId(goalId) && resource.data.userId == request.auth.uid && isValidGoal(request.resource.data);
+      allow delete: if isSignedIn() && isValidId(goalId) && resource.data.userId == request.auth.uid;
+    }
+
+    // Rules for workflows
+    match /workflows/{workflowId} {
+      allow read: if isSignedIn() && resource.data.userId == request.auth.uid;
+      allow create: if isSignedIn() && isValidId(workflowId) && request.resource.data.userId == request.auth.uid;
+      allow update: if isSignedIn() && isValidId(workflowId) && resource.data.userId == request.auth.uid && request.resource.data.userId == request.auth.uid;
+      allow delete: if isSignedIn() && isValidId(workflowId) && resource.data.userId == request.auth.uid;
+    }
+
+    // Rules for documents
+    match /documents/{docId} {
+      allow read: if isSignedIn() && resource.data.userId == request.auth.uid;
+      allow create: if isSignedIn() && isValidId(docId) && request.resource.data.userId == request.auth.uid;
+      allow update: if isSignedIn() && isValidId(docId) && resource.data.userId == request.auth.uid && request.resource.data.userId == request.auth.uid;
+      allow delete: if isSignedIn() && isValidId(docId) && resource.data.userId == request.auth.uid;
+    }
+
+    // Rules for notifications
+    match /notifications/{notifId} {
+      allow read: if isSignedIn() && resource.data.userId == request.auth.uid;
+      allow create: if isSignedIn() && isValidId(notifId) && request.resource.data.userId == request.auth.uid;
+      allow update: if isSignedIn() && isValidId(notifId) && resource.data.userId == request.auth.uid && request.resource.data.userId == request.auth.uid;
+      allow delete: if isSignedIn() && isValidId(notifId) && resource.data.userId == request.auth.uid;
+    }
+
+    // Rules for focusSessions
+    match /focusSessions/{sessionId} {
+      allow read: if isSignedIn() && resource.data.userId == request.auth.uid;
+      allow create: if isSignedIn() && isValidId(sessionId) && request.resource.data.userId == request.auth.uid;
+      allow update: if isSignedIn() && isValidId(sessionId) && resource.data.userId == request.auth.uid && request.resource.data.userId == request.auth.uid;
+      allow delete: if isSignedIn() && isValidId(sessionId) && resource.data.userId == request.auth.uid;
+    }
+  }
+}

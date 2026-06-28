@@ -178,14 +178,14 @@ export default function LandingPage() {
           </nav>
 
           <div className="hidden md:flex items-center gap-4">
-            <Link to="/login" className="text-sm font-medium text-slate-300 hover:text-white transition">
+            <Link to="/dashboard" className="text-sm font-medium text-slate-300 hover:text-white transition">
               Sign In
             </Link>
             <Link
-              to="/signup"
+              to="/dashboard"
               className="px-4.5 py-2 rounded-lg bg-gradient-to-r from-indigo-500 to-purple-500 hover:from-indigo-600 hover:to-purple-600 text-sm font-semibold text-white transition shadow-lg shadow-indigo-500/15 hover:shadow-indigo-500/25 flex items-center gap-1.5"
             >
-              Get Started Free <ArrowRight className="w-4 h-4" />
+              Enter Workspace <ArrowRight className="w-4 h-4" />
             </Link>
           </div>
 
@@ -237,18 +237,18 @@ export default function LandingPage() {
             <hr className="border-slate-900" />
             <div className="flex flex-col gap-3">
               <Link
-                to="/login"
+                to="/dashboard"
                 onClick={() => setMobileMenuOpen(false)}
                 className="text-center py-2 text-slate-300 hover:text-white transition font-medium"
               >
                 Sign In
               </Link>
               <Link
-                to="/signup"
+                to="/dashboard"
                 onClick={() => setMobileMenuOpen(false)}
                 className="text-center py-3.5 rounded-xl bg-gradient-to-r from-indigo-500 to-purple-500 text-white font-semibold"
               >
-                Get Started Free
+                Enter Workspace
               </Link>
             </div>
           </motion.div>
@@ -301,10 +301,10 @@ export default function LandingPage() {
           className="mt-10 flex flex-col sm:flex-row items-center gap-4 z-10"
         >
           <Link
-            to="/signup"
+            to="/dashboard"
             className="w-full sm:w-auto px-8 py-4 rounded-xl bg-gradient-to-r from-indigo-500 via-purple-500 to-pink-500 text-white font-semibold text-base transition duration-300 shadow-xl shadow-indigo-500/20 hover:shadow-indigo-500/40 hover:scale-[1.02] flex items-center justify-center gap-2"
           >
-            Start Free Now <ArrowRight className="w-5 h-5" />
+            Enter Workspace <ArrowRight className="w-5 h-5" />
           </Link>
           <a
             href="#features"
@@ -490,7 +490,7 @@ export default function LandingPage() {
 
                 <div className="mt-8">
                   <Link
-                    to="/signup"
+                    to="/dashboard"
                     className={`block w-full text-center py-3 rounded-xl font-semibold text-sm transition ${
                       plan.popular
                         ? "bg-gradient-to-r from-indigo-500 to-purple-500 text-white shadow hover:scale-[1.01]"

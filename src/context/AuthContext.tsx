@@ -7,7 +7,8 @@ import {
   signOut,
   sendPasswordResetEmail,
   onAuthStateChanged,
-  updateProfile
+  updateProfile,
+  signInAnonymously
 } from "firebase/auth";
 import { auth, googleProvider } from "../firebase";
 
@@ -24,23 +25,34 @@ interface AuthContextType {
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
 export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const [user, setUser] = useState<any | null>(null);
-  const [loading, setLoading] = useState(true);
+  const defaultDemoUser = {
+    uid: "demo-user-123",
+    email: "demo@flowmind.ai",
+    displayName: "Demo Presenter",
+    photoURL: "https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&q=80&w=120"
+  };
+
+  const [user, setUser] = useState<any | null>(defaultDemoUser);
+  const [loading, setLoading] = useState(false);
 
   useEffect(() => {
-    // Check if there is a saved demo user in localStorage
-    const savedDemoUser = localStorage.getItem("flowmind_demo_user");
-    if (savedDemoUser) {
-      setUser(JSON.parse(savedDemoUser));
-      setLoading(false);
-      return;
-    }
-
-    const unsubscribe = onAuthStateChanged(auth, (currentUser) => {
-      if (!localStorage.getItem("flowmind_demo_user")) {
+    const unsubscribe = onAuthStateChanged(auth, async (currentUser) => {
+      if (currentUser) {
         setUser(currentUser);
+        setLoading(false);
+      } else {
+        // Automatically sign in anonymously behind the scenes!
+        try {
+          const userCred = await signInAnonymously(auth);
+          setUser(userCred.user);
+        } catch (error) {
+          console.error("Anonymous authentication failed:", error);
+          // Fallback to local demo user if anonymous auth is disabled or fails
+          setUser(defaultDemoUser);
+        } finally {
+          setLoading(false);
+        }
       }
-      setLoading(false);
     });
     return () => unsubscribe();
   }, []);
@@ -101,9 +113,9 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const logout = async () => {
     setLoading(true);
     try {
-      localStorage.removeItem("flowmind_demo_user");
+      localStorage.setItem("flowmind_demo_user", JSON.stringify(defaultDemoUser));
       await signOut(auth);
-      setUser(null);
+      setUser(defaultDemoUser);
     } catch (error) {
       console.error("Signout error:", error);
     } finally {

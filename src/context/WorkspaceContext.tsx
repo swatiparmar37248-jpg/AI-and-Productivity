@@ -252,7 +252,28 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
 
   // Synchronize Auth and Firestore State
   useEffect(() => {
+    let unsubTasks: (() => void) | null = null;
+    let unsubProj: (() => void) | null = null;
+    let unsubGoals: (() => void) | null = null;
+    let unsubWorkflows: (() => void) | null = null;
+    let unsubDocs: (() => void) | null = null;
+    let unsubNotif: (() => void) | null = null;
+    let unsubSessions: (() => void) | null = null;
+
+    const cleanUpListeners = () => {
+      if (unsubTasks) { unsubTasks(); unsubTasks = null; }
+      if (unsubProj) { unsubProj(); unsubProj = null; }
+      if (unsubGoals) { unsubGoals(); unsubGoals = null; }
+      if (unsubWorkflows) { unsubWorkflows(); unsubWorkflows = null; }
+      if (unsubDocs) { unsubDocs(); unsubDocs = null; }
+      if (unsubNotif) { unsubNotif(); unsubNotif = null; }
+      if (unsubSessions) { unsubSessions(); unsubSessions = null; }
+    };
+
     const unsubscribeAuth = onAuthStateChanged(auth, (user) => {
+      // Clean up previous listeners if auth state changes
+      cleanUpListeners();
+
       if (user) {
         setUserId(user.uid);
         // Load settings / profile from Firebase or create them
@@ -265,7 +286,7 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
 
         // Fetch Tasks from firestore (using uid)
         const qTasks = query(collection(db, "tasks"), where("userId", "==", user.uid));
-        const unsubTasks = onSnapshot(qTasks, (snapshot) => {
+        unsubTasks = onSnapshot(qTasks, (snapshot) => {
           if (!snapshot.empty) {
             const list: Task[] = [];
             snapshot.forEach((doc) => {
@@ -275,14 +296,20 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
           } else {
             // Seed initial tasks if empty
             initialTasks.forEach(async (t) => {
-              await setDoc(doc(db, "tasks", t.id), { ...t, userId: user.uid });
+              try {
+                await setDoc(doc(db, "tasks", t.id), { ...t, userId: user.uid });
+              } catch (e) {
+                console.error("Error seeding task:", e);
+              }
             });
           }
+        }, (error) => {
+          console.error("Snapshot error for tasks:", error);
         });
 
         // Fetch Projects from firestore
         const qProj = query(collection(db, "projects"), where("userId", "==", user.uid));
-        const unsubProj = onSnapshot(qProj, (snapshot) => {
+        unsubProj = onSnapshot(qProj, (snapshot) => {
           if (!snapshot.empty) {
             const list: Project[] = [];
             snapshot.forEach((doc) => {
@@ -291,24 +318,32 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
             setProjects(list);
           } else {
             initialProjects.forEach(async (p) => {
-              await setDoc(doc(db, "projects", p.id), { ...p, userId: user.uid });
+              try {
+                await setDoc(doc(db, "projects", p.id), { ...p, userId: user.uid });
+              } catch (e) {
+                console.error("Error seeding project:", e);
+              }
             });
           }
+        }, (error) => {
+          console.error("Snapshot error for projects:", error);
         });
 
         // Fetch GoalPlans
         const qGoals = query(collection(db, "goals"), where("userId", "==", user.uid));
-        const unsubGoals = onSnapshot(qGoals, (snapshot) => {
+        unsubGoals = onSnapshot(qGoals, (snapshot) => {
           const list: GoalPlan[] = [];
           snapshot.forEach((doc) => {
             list.push({ id: doc.id, ...doc.data() } as GoalPlan);
           });
           setGoals(list);
+        }, (error) => {
+          console.error("Snapshot error for goals:", error);
         });
 
         // Fetch Workflows
         const qWorkflows = query(collection(db, "workflows"), where("userId", "==", user.uid));
-        const unsubWorkflows = onSnapshot(qWorkflows, (snapshot) => {
+        unsubWorkflows = onSnapshot(qWorkflows, (snapshot) => {
           if (!snapshot.empty) {
             const list: AutomationWorkflow[] = [];
             snapshot.forEach((doc) => {
@@ -317,52 +352,54 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
             setWorkflows(list);
           } else {
             initialWorkflows.forEach(async (w) => {
-              await setDoc(doc(db, "workflows", w.id), { ...w, userId: user.uid });
+              try {
+                await setDoc(doc(db, "workflows", w.id), { ...w, userId: user.uid });
+              } catch (e) {
+                console.error("Error seeding workflow:", e);
+              }
             });
           }
+        }, (error) => {
+          console.error("Snapshot error for workflows:", error);
         });
 
         // Fetch Documents
         const qDocs = query(collection(db, "documents"), where("userId", "==", user.uid));
-        const unsubDocs = onSnapshot(qDocs, (snapshot) => {
+        unsubDocs = onSnapshot(qDocs, (snapshot) => {
           const list: KnowledgeDocument[] = [];
           snapshot.forEach((doc) => {
             list.push({ id: doc.id, ...doc.data() } as KnowledgeDocument);
           });
           setDocuments(list);
+        }, (error) => {
+          console.error("Snapshot error for documents:", error);
         });
 
         // Fetch Notifications
         const qNotif = query(collection(db, "notifications"), where("userId", "==", user.uid));
-        const unsubNotif = onSnapshot(qNotif, (snapshot) => {
+        unsubNotif = onSnapshot(qNotif, (snapshot) => {
           const list: AppNotification[] = [];
           snapshot.forEach((doc) => {
             list.push({ id: doc.id, ...doc.data() } as AppNotification);
           });
           setNotifications(list.sort((a,b) => b.createdAt.localeCompare(a.createdAt)));
+        }, (error) => {
+          console.error("Snapshot error for notifications:", error);
         });
 
         // Fetch Focus Sessions
         const qSessions = query(collection(db, "focusSessions"), where("userId", "==", user.uid));
-        const unsubSessions = onSnapshot(qSessions, (snapshot) => {
+        unsubSessions = onSnapshot(qSessions, (snapshot) => {
           const list: FocusSession[] = [];
           snapshot.forEach((doc) => {
             list.push({ id: doc.id, ...doc.data() } as FocusSession);
           });
           setFocusSessions(list);
+        }, (error) => {
+          console.error("Snapshot error for focusSessions:", error);
         });
 
         setLoading(false);
-
-        return () => {
-          unsubTasks();
-          unsubProj();
-          unsubGoals();
-          unsubWorkflows();
-          unsubDocs();
-          unsubNotif();
-          unsubSessions();
-        };
       } else {
         // Not logged in: fallback to localStorage
         setUserId(null);
@@ -390,7 +427,10 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       }
     });
 
-    return () => unsubscribeAuth();
+    return () => {
+      unsubscribeAuth();
+      cleanUpListeners();
+    };
   }, []);
 
   // Sync state back to localStorage when in offline/guest mode (userId === null)
