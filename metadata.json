@@ -1,0 +1,6 @@
+{
+  "name": "FlowMind AI",
+  "description": "A modern AI-powered productivity platform for automating daily work tasks using Google Gemini AI, featuring custom workspace agents, task analytics, and intelligent automation pipelines.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
